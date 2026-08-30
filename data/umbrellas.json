@@ -21,11 +21,31 @@
       "ribColor": "#4B5F36"
     },
     "culture": {
-      "shape": "",
-      "size": "",
-      "materials": "",
-      "patternTheme": "",
-      "patternMeaning": ""
+      "shape": {
+        "text": "伞身轻便美观，具有选料精细、上油厚重的特点。",
+        "level": "史实",
+        "_source": "中国非物质文化遗产网·中国非物质文化遗产数字博物馆《伞制作技艺（油纸伞制作技艺）》https://www.ihchina.cn/art/detail/id/14579.html"
+      },
+      "size": {
+        "text": "",
+        "level": null,
+        "_source": null
+      },
+      "materials": {
+        "text": "主要使用泸州当地的桐油、楠竹、水竹、岩桐木和皮纸等原料。",
+        "level": "史实",
+        "_source": "中国非物质文化遗产网·中国非物质文化遗产数字博物馆《伞制作技艺（油纸伞制作技艺）》https://www.ihchina.cn/art/detail/id/14579.html"
+      },
+      "patternTheme": {
+        "text": "伞面装饰诗画兼备，绘图风格雅丽，呈现出民间传统的艺术特色。",
+        "level": "史实",
+        "_source": "中国非物质文化遗产网·中国非物质文化遗产数字博物馆《伞制作技艺（油纸伞制作技艺）》https://www.ihchina.cn/art/detail/id/14579.html"
+      },
+      "patternMeaning": {
+        "text": "",
+        "level": null,
+        "_source": null
+      }
     },
     "craftSteps": []
   }
