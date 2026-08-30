@@ -38,6 +38,7 @@
       }
 
       .catalog {
+        grid-row: 1 / span 2;
         padding: 38px 24px;
         border-right: 1px solid #344038;
         background: #18221c;
@@ -167,6 +168,108 @@
         font-size: 13px;
         line-height: 1.6;
       }
+
+      .culture-section {
+        grid-column: 2;
+        min-height: 460px;
+        padding: 46px 54px 70px;
+        border-top: 1px solid #344038;
+        background: #151d18;
+      }
+
+      .culture-tabs {
+        display: flex;
+        gap: 30px;
+        border-bottom: 1px solid #344038;
+      }
+
+      .culture-tab {
+        position: relative;
+        padding: 0 2px 13px;
+        border: 0;
+        background: transparent;
+        color: #8f998d;
+        font: inherit;
+        font-size: 16px;
+        cursor: pointer;
+      }
+
+      .culture-tab[aria-selected="true"] {
+        color: #efdca9;
+      }
+
+      .culture-tab[aria-selected="true"]::after {
+        position: absolute;
+        right: 0;
+        bottom: -1px;
+        left: 0;
+        height: 2px;
+        background: #9bab74;
+        content: "";
+      }
+
+      .culture-content {
+        padding-top: 30px;
+      }
+
+      .culture-facts {
+        display: grid;
+        max-width: 780px;
+        gap: 22px;
+      }
+
+      .culture-fact {
+        margin: 0;
+        color: #d8d1bc;
+        font-family: "STSong", "SimSun", serif;
+        font-size: 18px;
+        line-height: 1.9;
+      }
+
+      .fact-level,
+      .craft-level {
+        display: inline-block;
+        margin-left: 10px;
+        color: #91a077;
+        font-family: "Microsoft YaHei", "Noto Sans SC", sans-serif;
+        font-size: 12px;
+      }
+
+      .craft-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 34px 26px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .craft-step {
+        min-width: 0;
+      }
+
+      .craft-step img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        border: 1px solid #3c493f;
+        object-fit: cover;
+      }
+
+      .craft-step h2 {
+        margin: 16px 0 8px;
+        color: #e5cf98;
+        font-family: "STKaiti", "KaiTi", serif;
+        font-size: 19px;
+        font-weight: 600;
+      }
+
+      .craft-step p {
+        margin: 0;
+        color: #bcb9aa;
+        font-size: 14px;
+        line-height: 1.8;
+      }
     </style>
   </head>
   <body>
@@ -201,6 +304,47 @@
             <select id="canopy-texture"></select>
           </label>
         </div>
+      </section>
+
+      <section class="culture-section" aria-label="文化解说">
+        <div class="culture-tabs" role="tablist" aria-label="文化分类">
+          <button
+            id="culture-tab-shape"
+            class="culture-tab"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-culture-tab="shape"
+          >
+            形制
+          </button>
+          <button
+            id="culture-tab-craft"
+            class="culture-tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-culture-tab="craft"
+          >
+            工艺
+          </button>
+          <button
+            id="culture-tab-pattern"
+            class="culture-tab"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-culture-tab="pattern"
+          >
+            纹样
+          </button>
+        </div>
+        <div
+          id="culture-content"
+          class="culture-content"
+          role="tabpanel"
+          aria-labelledby="culture-tab-shape"
+        ></div>
       </section>
     </main>
 

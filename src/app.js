@@ -7,6 +7,8 @@ const stageElement = document.querySelector("#stage");
 const openAmountInput = document.querySelector("#open-amount");
 const openAmountValue = document.querySelector("#open-amount-value");
 const canopyTextureSelect = document.querySelector("#canopy-texture");
+const cultureContent = document.querySelector("#culture-content");
+const cultureTabs = [...document.querySelectorAll(".culture-tab")];
 
 const patternPaths = [
   "./assets/patterns/peony-crimson.png",
@@ -23,6 +25,7 @@ const stage = createScene(stageElement);
 let selectedUmbrella = null;
 let umbrellaModel = null;
 let previousFrameTime = performance.now();
+let activeCultureTab = "shape";
 
 function fillPatternOptions() {
   const noPatternOption = document.createElement("option");
@@ -83,6 +86,95 @@ function rebuildUmbrella() {
   stage.scene.add(umbrellaModel);
 }
 
+function createCultureFact(fact) {
+  if (!fact?.text) {
+    return null;
+  }
+
+  const paragraph = document.createElement("p");
+  paragraph.className = "culture-fact";
+  paragraph.textContent = fact.text;
+
+  if (fact.level) {
+    const level = document.createElement("span");
+    level.className = "fact-level";
+    level.textContent = fact.level;
+    paragraph.append(level);
+  }
+
+  return paragraph;
+}
+
+function renderCultureFacts(facts) {
+  const container = document.createElement("div");
+  container.className = "culture-facts";
+
+  facts.forEach((fact) => {
+    const paragraph = createCultureFact(fact);
+    if (paragraph) {
+      container.append(paragraph);
+    }
+  });
+
+  cultureContent.replaceChildren(container);
+}
+
+function renderCraftSteps(steps) {
+  const list = document.createElement("ol");
+  list.className = "craft-list";
+
+  steps.forEach((step) => {
+    const item = document.createElement("li");
+    const image = document.createElement("img");
+    const heading = document.createElement("h2");
+    const description = document.createElement("p");
+
+    item.className = "craft-step";
+    image.src = step.image;
+    image.alt = step.name;
+    image.loading = "lazy";
+    heading.textContent = step.name;
+    description.textContent = step.desc;
+
+    if (step.level) {
+      const level = document.createElement("span");
+      level.className = "craft-level";
+      level.textContent = step.level;
+      heading.append(level);
+    }
+
+    item.append(image, heading, description);
+    list.append(item);
+  });
+
+  cultureContent.replaceChildren(list);
+}
+
+function renderCulture(umbrella) {
+  if (!umbrella) {
+    return;
+  }
+
+  if (activeCultureTab === "craft") {
+    renderCraftSteps(umbrella.craftSteps);
+    return;
+  }
+
+  if (activeCultureTab === "pattern") {
+    renderCultureFacts([
+      umbrella.culture.patternTheme,
+      umbrella.culture.patternMeaning,
+    ]);
+    return;
+  }
+
+  renderCultureFacts([
+    umbrella.culture.shape,
+    umbrella.culture.size,
+    umbrella.culture.materials,
+  ]);
+}
+
 function selectUmbrella(umbrella) {
   selectedUmbrella = umbrella;
   openAmountInput.value = String(umbrella.geometry.openAmount);
@@ -97,6 +189,7 @@ function selectUmbrella(umbrella) {
   });
 
   rebuildUmbrella();
+  renderCulture(umbrella);
 }
 
 function createCatalogItem(umbrella, index) {
@@ -159,6 +252,21 @@ openAmountInput.addEventListener("input", () => {
 });
 
 canopyTextureSelect.addEventListener("change", rebuildUmbrella);
+
+cultureTabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    activeCultureTab = tab.dataset.cultureTab;
+
+    cultureTabs.forEach((entry) => {
+      const isActive = entry === tab;
+      entry.setAttribute("aria-selected", String(isActive));
+      entry.tabIndex = isActive ? 0 : -1;
+    });
+
+    cultureContent.setAttribute("aria-labelledby", tab.id);
+    renderCulture(selectedUmbrella);
+  });
+});
 
 function animate(time) {
   const elapsedSeconds = Math.min((time - previousFrameTime) / 1000, 0.1);
