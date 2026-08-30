@@ -248,6 +248,49 @@
         font: inherit;
       }
 
+      .lighting-panel {
+        position: absolute;
+        top: 24px;
+        right: 24px;
+        z-index: 3;
+        display: grid;
+        width: 260px;
+        gap: 14px;
+        padding: 16px;
+        border: 1px solid #566254;
+        background: rgb(20 29 24 / 92%);
+      }
+
+      .lighting-panel h2 {
+        margin: 0;
+        color: #ead9b2;
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .lighting-control {
+        display: grid;
+        gap: 7px;
+      }
+
+      .lighting-heading {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        color: #cfc7af;
+        font-size: 12px;
+      }
+
+      .lighting-heading output {
+        color: #a8b77d;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lighting-control input {
+        width: 100%;
+        accent-color: #93a36e;
+      }
+
       .catalog-status {
         margin: 14px 0 0;
         color: var(--panel-muted-color);
@@ -368,6 +411,25 @@
           padding: 12px;
         }
 
+        .lighting-panel {
+          top: 12px;
+          right: 12px;
+          left: 12px;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          width: auto;
+          gap: 10px;
+          padding: 12px;
+        }
+
+        .lighting-panel h2 {
+          grid-column: 1 / -1;
+        }
+
+        .lighting-heading {
+          display: grid;
+          gap: 2px;
+        }
+
         .catalog {
           grid-column: 1;
           grid-row: 2;
@@ -438,8 +500,8 @@
         data-scene-background="transparent"
         data-camera-position="4.8,-1.7,6.7"
         data-camera-target="0,0.45,0"
-        data-key-light-angle="-38"
-        data-key-light-intensity="5.2"
+        data-key-light-angle="-12"
+        data-key-light-intensity="8.5"
         data-ambient-light-intensity="0.14"
         data-fill-light-intensity="0.02"
         data-environment-intensity="0.22"
@@ -470,6 +532,55 @@
             <select id="canopy-texture"></select>
           </label>
         </div>
+
+        <aside class="lighting-panel" aria-label="临时调光面板">
+          <h2>临时调光</h2>
+
+          <label class="lighting-control" for="light-angle">
+            <span class="lighting-heading">
+              <span>主光角度</span>
+              <output id="light-angle-value" for="light-angle">-12°</output>
+            </span>
+            <input
+              id="light-angle"
+              type="range"
+              min="-80"
+              max="80"
+              step="1"
+              value="-12"
+            />
+          </label>
+
+          <label class="lighting-control" for="light-intensity">
+            <span class="lighting-heading">
+              <span>主光强度</span>
+              <output id="light-intensity-value" for="light-intensity">8.5</output>
+            </span>
+            <input
+              id="light-intensity"
+              type="range"
+              min="0"
+              max="14"
+              step="0.1"
+              value="8.5"
+            />
+          </label>
+
+          <label class="lighting-control" for="light-temperature">
+            <span class="lighting-heading">
+              <span>色温</span>
+              <output id="light-temperature-value" for="light-temperature">4200K</output>
+            </span>
+            <input
+              id="light-temperature"
+              type="range"
+              min="2500"
+              max="7500"
+              step="100"
+              value="4200"
+            />
+          </label>
+        </aside>
       </section>
 
       <section class="culture-section" aria-label="文化解说">

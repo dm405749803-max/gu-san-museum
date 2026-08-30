@@ -9,6 +9,14 @@ const openAmountValue = document.querySelector("#open-amount-value");
 const canopyTextureSelect = document.querySelector("#canopy-texture");
 const cultureContent = document.querySelector("#culture-content");
 const cultureTabs = [...document.querySelectorAll(".culture-tab")];
+const lightAngleInput = document.querySelector("#light-angle");
+const lightIntensityInput = document.querySelector("#light-intensity");
+const lightTemperatureInput = document.querySelector("#light-temperature");
+const lightAngleValue = document.querySelector("#light-angle-value");
+const lightIntensityValue = document.querySelector("#light-intensity-value");
+const lightTemperatureValue = document.querySelector(
+  "#light-temperature-value",
+);
 
 const patternPaths = [
   "./assets/patterns/peony-crimson.png",
@@ -22,10 +30,48 @@ const patternPaths = [
 ];
 
 const stage = createScene(stageElement);
+const keyLight = stage.scene.children.find(
+  (object) => object.isDirectionalLight && object.castShadow,
+);
 let selectedUmbrella = null;
 let umbrellaModel = null;
 let previousFrameTime = performance.now();
 let activeCultureTab = "shape";
+
+function colorTemperatureToCss(kelvin) {
+  const temperature = Math.min(7500, Math.max(2500, kelvin)) / 100;
+  const red =
+    temperature <= 66
+      ? 255
+      : 329.7 * (temperature - 60) ** -0.133;
+  const green =
+    temperature <= 66
+      ? 99.47 * Math.log(temperature) - 161.12
+      : 288.12 * (temperature - 60) ** -0.0755;
+  const blue =
+    temperature >= 66
+      ? 255
+      : temperature <= 19
+        ? 0
+        : 138.52 * Math.log(temperature - 10) - 305.04;
+  const clampChannel = (value) =>
+    Math.round(Math.min(255, Math.max(0, value)));
+
+  return `rgb(${clampChannel(red)}, ${clampChannel(green)}, ${clampChannel(blue)})`;
+}
+
+function updateTemporaryLighting() {
+  const angle = Number(lightAngleInput.value);
+  const intensity = Number(lightIntensityInput.value);
+  const temperature = Number(lightTemperatureInput.value);
+
+  stage.setKeyLight(angle, intensity);
+  keyLight.color.setStyle(colorTemperatureToCss(temperature));
+
+  lightAngleValue.value = `${Math.round(angle)}°`;
+  lightIntensityValue.value = intensity.toFixed(1);
+  lightTemperatureValue.value = `${Math.round(temperature)}K`;
+}
 
 function fillPatternOptions() {
   const noPatternOption = document.createElement("option");
@@ -253,6 +299,12 @@ openAmountInput.addEventListener("input", () => {
 
 canopyTextureSelect.addEventListener("change", rebuildUmbrella);
 
+[lightAngleInput, lightIntensityInput, lightTemperatureInput].forEach(
+  (input) => {
+    input.addEventListener("input", updateTemporaryLighting);
+  },
+);
+
 cultureTabs.forEach((tab) => {
   tab.addEventListener("click", () => {
     activeCultureTab = tab.dataset.cultureTab;
@@ -280,5 +332,6 @@ function animate(time) {
 }
 
 fillPatternOptions();
+updateTemporaryLighting();
 loadCatalog();
 requestAnimationFrame(animate);
