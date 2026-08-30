@@ -33,6 +33,9 @@
 | `scene.js` | “展台布置”文件：决定灯光从哪里照、相机放在哪里、背景使用什么颜色；`scene` 是场景 |
 | `app.js` | 页面总控 |
 | `umbrellas.json` | 伞档案表 |
+| `assets/textures/` | 素材文件夹中的材质文件夹 |
+| `bamboo-rib.png` | `bamboo`（竹子）+ `rib`（伞骨），表示伞骨竹材质图 |
+| `wood-handle.png` | `wood`（木头）+ `handle`（手柄），表示手柄木材质图 |
 | `createUmbrella(params)` | “创建伞”的函数；括号里的 `params` 是参数，也就是配方里的可填项 |
 | `Group` | 把中棒、伞骨和伞面等零件打包成的“一整把伞” |
 | `ribCount` | `rib`（伞骨）+ `count`（数量），表示骨数 |

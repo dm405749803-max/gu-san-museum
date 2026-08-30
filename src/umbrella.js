@@ -1,5 +1,25 @@
 import * as THREE from "three";
 
+const textureLoader = new THREE.TextureLoader();
+
+const bambooRibTexture = textureLoader.load(
+  new URL("../assets/textures/bamboo-rib.png", import.meta.url).href,
+);
+bambooRibTexture.colorSpace = THREE.SRGBColorSpace;
+bambooRibTexture.wrapS = THREE.RepeatWrapping;
+bambooRibTexture.wrapT = THREE.RepeatWrapping;
+bambooRibTexture.repeat.set(1, 3);
+
+const woodHandleTexture = textureLoader.load(
+  new URL("../assets/textures/wood-handle.png", import.meta.url).href,
+);
+woodHandleTexture.colorSpace = THREE.SRGBColorSpace;
+woodHandleTexture.wrapS = THREE.RepeatWrapping;
+woodHandleTexture.wrapT = THREE.RepeatWrapping;
+woodHandleTexture.center.set(0.5, 0.5);
+woodHandleTexture.rotation = Math.PI / 2;
+woodHandleTexture.repeat.set(1, 2);
+
 /**
  * 按参数创建一把油纸伞。
  *
@@ -49,9 +69,9 @@ export function createUmbrella(params = {}) {
   const transmission = THREE.MathUtils.clamp(params.transmission ?? 0.35, 0, 1);
   const roughness = THREE.MathUtils.clamp(params.roughness ?? 0.48, 0, 1);
   const shaftColor = params.shaftColor ?? 0x493426;
-  const ribColor = params.ribColor ?? 0x182219;
+  const ribColor = params.ribColor ?? 0x4b5f36;
   const hubColor = params.hubColor ?? 0x75543a;
-  const handleColor = params.handleColor ?? 0x563522;
+  const handleColor = params.handleColor ?? 0xffffff;
 
   const umbrella = new THREE.Group();
   umbrella.name = "umbrella";
@@ -75,9 +95,10 @@ export function createUmbrella(params = {}) {
   });
   const ribMaterial = new THREE.MeshStandardMaterial({
     color: ribColor,
-    roughness: 0.9,
+    map: bambooRibTexture,
+    roughness: 0.82,
     metalness: 0,
-    envMapIntensity: 0.02,
+    envMapIntensity: 0.2,
   });
   const hubMaterial = new THREE.MeshStandardMaterial({
     color: hubColor,
@@ -86,6 +107,7 @@ export function createUmbrella(params = {}) {
   });
   const handleMaterial = new THREE.MeshStandardMaterial({
     color: handleColor,
+    map: woodHandleTexture,
     roughness: 0.76,
     metalness: 0,
   });

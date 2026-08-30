@@ -239,6 +239,14 @@
 
         <div class="control">
           <div class="control-heading">
+            <label for="ribColor">伞骨颜色</label>
+            <output for="ribColor" id="ribColorValue">#4B5F36</output>
+          </div>
+          <input id="ribColor" type="color" value="#4b5f36" />
+        </div>
+
+        <div class="control">
+          <div class="control-heading">
             <label for="keyLightAngle">主光角度</label>
             <output for="keyLightAngle" id="keyLightAngleValue">-40°</output>
           </div>
@@ -276,6 +284,7 @@
         "transmission",
         "roughness",
         "canopyColor",
+        "ribColor",
       ];
       const lightingControlNames = ["keyLightAngle", "keyLightIntensity"];
       const controlNames = [...umbrellaControlNames, ...lightingControlNames];
@@ -310,7 +319,7 @@
 
       const updateOutput = (name) => {
         const output = document.querySelector(`#${name}Value`);
-        if (name === "canopyColor") {
+        if (name === "canopyColor" || name === "ribColor") {
           output.value = controls[name].value.toUpperCase();
           return;
         }
@@ -347,6 +356,7 @@
           transmission: Number(controls.transmission.value),
           roughness: Number(controls.roughness.value),
           canopyColor: controls.canopyColor.value,
+          ribColor: controls.ribColor.value,
         });
         stage.scene.add(umbrella);
       };
@@ -373,6 +383,7 @@
         controls.transmission.value = "0.35";
         controls.roughness.value = "0.48";
         controls.canopyColor.value = "#c9a86a";
+        controls.ribColor.value = "#4b5f36";
         controls.keyLightAngle.value = "-40";
         controls.keyLightIntensity.value = "8";
         updateLighting();
