@@ -3,23 +3,26 @@ import * as THREE from "three";
 /**
  * 按参数创建一把油纸伞。
  *
- * 当前阶段默认完全张开。openAmount 只决定下巢的位置，
- * 伞面和伞骨的完整开合联动将在后续实现。
+ * openAmount 从 0 到 1 变化时，下巢、撑骨、伞骨和伞面会一起运动。
  */
 export function createUmbrella(params = {}) {
   const ribCount = Math.max(6, Math.floor(params.ribCount ?? 24));
   const openAmount = THREE.MathUtils.clamp(params.openAmount ?? 1, 0, 1);
 
-  const canopyRadius = params.canopyRadius ?? 2.2;
-  const canopyDrop = params.canopyDrop ?? 0.72;
-  const canopyRise = params.canopyRise ?? 0.1;
-  const radialSegments = Math.max(2, Math.floor(params.radialSegments ?? 8));
+  const canopyRadius = Math.max(0.1, params.canopyRadius ?? 2.2);
+  const canopyDrop = Math.max(0.05, params.canopyDrop ?? 0.72);
+  const canopyRise = Math.max(0, params.canopyRise ?? 0.1);
+  const radialSegments = Math.max(2, Math.floor(params.radialSegments ?? 24));
   const panelSegments = Math.max(1, Math.floor(params.panelSegments ?? 4));
 
   const shaftLength = params.shaftLength ?? 4;
   const shaftRadius = params.shaftRadius ?? 0.035;
   const ribRadius = params.ribRadius ?? 0.018;
   const stretcherRadius = params.stretcherRadius ?? 0.014;
+  const canopyClearance = Math.max(
+    ribRadius,
+    params.canopyClearance ?? ribRadius * 1.5,
+  );
   const stretcherAttach = THREE.MathUtils.clamp(
     params.stretcherAttach ?? 0.5,
     0.1,
@@ -30,8 +33,14 @@ export function createUmbrella(params = {}) {
   const upperHubHeight = params.upperHubHeight ?? 0.18;
   const lowerHubRadius = params.lowerHubRadius ?? 0.12;
   const lowerHubHeight = params.lowerHubHeight ?? 0.22;
-  const lowerHubOpenOffset = params.lowerHubOpenOffset ?? 1.15;
-  const lowerHubClosedOffset = params.lowerHubClosedOffset ?? 2;
+  const lowerHubOpenOffset = Math.max(
+    0.1,
+    params.lowerHubOpenOffset ?? 1.15,
+  );
+  const lowerHubClosedOffset = Math.max(
+    lowerHubOpenOffset,
+    params.lowerHubClosedOffset ?? 2.5,
+  );
 
   const handleLength = params.handleLength ?? 0.65;
   const handleRadius = params.handleRadius ?? 0.09;
@@ -74,7 +83,59 @@ export function createUmbrella(params = {}) {
 
   const shaftTopY = shaftLength / 2;
   const shaftBottomY = -shaftLength / 2;
-  const canopyEdgeY = shaftTopY - canopyDrop;
+
+  // 完全张开时，伞骨末端正好落在指定的伞面半径和垂度上。
+  // 伞骨长度在整个开合过程中保持不变。
+  const ribLength = Math.hypot(canopyRadius, canopyDrop);
+  const openRibAngle = Math.atan2(canopyRadius, canopyDrop);
+  const ribAttachLength = ribLength * stretcherAttach;
+
+  // 撑骨长度由完全张开时的三角形关系确定，之后始终保持不变。
+  const stretcherLength = Math.sqrt(
+    ribAttachLength ** 2 +
+      lowerHubOpenOffset ** 2 -
+      2 *
+        ribAttachLength *
+        lowerHubOpenOffset *
+        Math.cos(openRibAngle),
+  );
+
+  // 下巢沿中棒上移。根据两根定长杆组成的三角形，反推出伞骨张角。
+  // 这样撑骨端点始终接在伞骨中点，不会在运动中伸长或脱开。
+  const minimumHubOffset =
+    Math.abs(ribAttachLength - stretcherLength) + 0.0001;
+  const maximumHubOffset = ribAttachLength + stretcherLength - 0.0001;
+  const requestedHubOffset = THREE.MathUtils.lerp(
+    lowerHubClosedOffset,
+    lowerHubOpenOffset,
+    openAmount,
+  );
+  const currentHubOffset = THREE.MathUtils.clamp(
+    requestedHubOffset,
+    minimumHubOffset,
+    maximumHubOffset,
+  );
+  const ribAngleCosine = THREE.MathUtils.clamp(
+    (ribAttachLength ** 2 +
+      currentHubOffset ** 2 -
+      stretcherLength ** 2) /
+      (2 * ribAttachLength * currentHubOffset),
+    -1,
+    1,
+  );
+  const currentRibAngle = Math.acos(ribAngleCosine);
+  const currentCanopyRadius = ribLength * Math.sin(currentRibAngle);
+  const currentCanopyDrop = ribLength * Math.cos(currentRibAngle);
+  const currentCanopyRise =
+    canopyRise * (currentCanopyRadius / canopyRadius);
+
+  // 伞骨围绕固定的上巢转动。伞面会沿法线方向盖在伞骨外侧，
+  // 给圆杆自身的粗细留出空间，而不是让伞骨穿过伞面。
+  const canopyApexY = shaftTopY;
+  const canopyEdgeY = canopyApexY - currentCanopyDrop;
+  const ribPivotY = canopyApexY;
+  const ribEdgeY = canopyEdgeY;
+  const lowerHubY = ribPivotY - currentHubOffset;
 
   // 创建一根连接两个点的细圆杆。
   const makeRod = (start, end, radius, material, name) => {
@@ -117,13 +178,6 @@ export function createUmbrella(params = {}) {
   umbrella.add(upperHub);
 
   // 下巢在张开时靠近上巢，在收拢时沿中棒向下移动。
-  const lowerHubClosedY = shaftTopY - lowerHubClosedOffset;
-  const lowerHubOpenY = shaftTopY - lowerHubOpenOffset;
-  const lowerHubY = THREE.MathUtils.lerp(
-    lowerHubClosedY,
-    lowerHubOpenY,
-    openAmount,
-  );
   const lowerHubGeometry = new THREE.CylinderGeometry(
     lowerHubRadius,
     lowerHubRadius * 0.82,
@@ -140,15 +194,20 @@ export function createUmbrella(params = {}) {
   ribs.name = "ribs";
   const stretchers = new THREE.Group();
   stretchers.name = "stretchers";
-  const ribStartY = shaftTopY - upperHubHeight * 0.72;
+  const ribVisibleStartDistance = Math.min(upperHubRadius, ribLength * 0.25);
 
   for (let index = 0; index < ribCount; index += 1) {
     const angle = (index / ribCount) * Math.PI * 2;
-    const ribStart = new THREE.Vector3(0, ribStartY, 0);
+    const ribPivot = new THREE.Vector3(0, ribPivotY, 0);
+    const ribStart = new THREE.Vector3(
+      Math.cos(angle) * Math.sin(currentRibAngle) * ribVisibleStartDistance,
+      ribPivotY - Math.cos(currentRibAngle) * ribVisibleStartDistance,
+      Math.sin(angle) * Math.sin(currentRibAngle) * ribVisibleStartDistance,
+    );
     const ribEnd = new THREE.Vector3(
-      Math.cos(angle) * canopyRadius,
-      canopyEdgeY,
-      Math.sin(angle) * canopyRadius,
+      Math.cos(angle) * currentCanopyRadius,
+      ribEdgeY,
+      Math.sin(angle) * currentCanopyRadius,
     );
     const rib = makeRod(
       ribStart,
@@ -160,7 +219,7 @@ export function createUmbrella(params = {}) {
     ribs.add(rib);
 
     const ribMiddle = new THREE.Vector3().lerpVectors(
-      ribStart,
+      ribPivot,
       ribEnd,
       stretcherAttach,
     );
@@ -185,21 +244,34 @@ export function createUmbrella(params = {}) {
   for (let panelIndex = 0; panelIndex < ribCount; panelIndex += 1) {
     const startAngle = (panelIndex / ribCount) * Math.PI * 2;
     const endAngle = ((panelIndex + 1) / ribCount) * Math.PI * 2;
-    const positions = [0, shaftTopY, 0];
+    const positions = [0, canopyApexY, 0];
     const indices = [];
 
     for (let radialStep = 1; radialStep <= radialSegments; radialStep += 1) {
       const radialRatio = radialStep / radialSegments;
-      const radius = canopyRadius * radialRatio;
+      const distanceFromApex = ribLength * radialRatio;
+      const hubCoverDistance = Math.max(upperHubRadius, canopyClearance * 2);
+      const clearanceRatio = Math.min(
+        1,
+        distanceFromApex / hubCoverDistance,
+      );
+      const surfaceClearance = canopyClearance * clearanceRatio;
+      const radius =
+        currentCanopyRadius * radialRatio +
+        surfaceClearance * Math.cos(currentRibAngle);
 
       for (let panelStep = 0; panelStep <= panelSegments; panelStep += 1) {
         const panelRatio = panelStep / panelSegments;
         const angle = THREE.MathUtils.lerp(startAngle, endAngle, panelRatio);
         const sag =
-          canopyRise *
+          currentCanopyRise *
           Math.sin(Math.PI * radialRatio) *
           Math.sin(Math.PI * panelRatio);
-        const y = shaftTopY - canopyDrop * radialRatio - sag;
+        const y =
+          canopyApexY -
+          currentCanopyDrop * radialRatio +
+          surfaceClearance * Math.sin(currentRibAngle) -
+          sag;
 
         positions.push(
           Math.cos(angle) * radius,
