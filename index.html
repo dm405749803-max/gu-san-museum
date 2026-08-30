@@ -338,6 +338,89 @@
         font-size: var(--panel-font-size-body);
         line-height: var(--panel-line-height);
       }
+
+      @media (max-width: 760px) {
+        body {
+          min-width: 0;
+        }
+
+        .museum-layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .stage {
+          grid-column: 1;
+          grid-row: 1;
+          min-height: 72svh;
+        }
+
+        .stage canvas {
+          touch-action: none;
+        }
+
+        .stage-controls {
+          right: 12px;
+          bottom: 12px;
+          left: 12px;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          width: auto;
+          gap: 12px;
+          padding: 12px;
+        }
+
+        .catalog {
+          grid-column: 1;
+          grid-row: 2;
+          padding: 20px 16px;
+          border-right: 0;
+          border-bottom: var(--panel-border-width) solid var(--panel-border-color);
+        }
+
+        .catalog h1 {
+          margin-bottom: 12px;
+        }
+
+        .umbrella-list {
+          display: flex;
+          overflow-x: auto;
+        }
+
+        .umbrella-list > li {
+          flex: 0 0 auto;
+        }
+
+        .umbrella-button {
+          white-space: nowrap;
+        }
+
+        .culture-section {
+          grid-column: 1;
+          grid-row: 3;
+          min-height: 0;
+          padding: 30px 16px 48px;
+        }
+
+        .culture-tabs {
+          gap: var(--panel-compact-gap);
+        }
+
+        .culture-tab {
+          flex: 1;
+        }
+
+        .culture-content {
+          padding-top: 24px;
+        }
+
+        .culture-facts {
+          max-width: none;
+        }
+
+        .craft-list {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 28px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -362,6 +445,7 @@
         data-environment-intensity="0.48"
         data-shadow-map-size="2048"
         data-shadow-normal-bias="0.015"
+        data-mobile-camera="fit"
       >
         <div class="stage-controls">
           <label class="stage-control" for="open-amount">

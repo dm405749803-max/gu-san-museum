@@ -32,6 +32,7 @@ export function createScene(container) {
   const environmentIntensity = readNumber("environmentIntensity", null);
   const shadowMapSize = readNumber("shadowMapSize", 1024);
   const shadowNormalBias = readNumber("shadowNormalBias", 0.03);
+  const fitCameraOnMobile = container.dataset.mobileCamera === "fit";
 
   const scene = new THREE.Scene();
   scene.background = transparentBackground
@@ -133,12 +134,24 @@ export function createScene(container) {
   const resize = () => {
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
+    const aspect = width / height;
 
-    camera.aspect = width / height;
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
+
+    if (fitCameraOnMobile) {
+      // 竖屏横向视野较窄，只在此时把相机沿当前观察方向后移。
+      // 用户触摸旋转后的方向会保留，不会被重置成初始角度。
+      const nextCameraFit = aspect < 0.9 ? 0.9 / aspect : 1;
+      const cameraOffset = camera.position.clone().sub(controls.target);
+      cameraOffset.multiplyScalar(nextCameraFit / camera.userData.fitScale);
+      camera.position.copy(controls.target).add(cameraOffset);
+      camera.userData.fitScale = nextCameraFit;
+    }
   };
 
+  camera.userData.fitScale = 1;
   resize();
   window.addEventListener("resize", resize);
 
