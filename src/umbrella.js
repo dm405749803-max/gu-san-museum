@@ -13,7 +13,7 @@ export function createUmbrella(params = {}) {
   const canopyDrop = Math.max(0.05, params.canopyDrop ?? 0.72);
   const canopyRise = Math.max(0, params.canopyRise ?? 0.1);
   const radialSegments = Math.max(2, Math.floor(params.radialSegments ?? 24));
-  const panelSegments = Math.max(1, Math.floor(params.panelSegments ?? 4));
+  const panelSegments = Math.max(4, Math.floor(params.panelSegments ?? 16));
 
   const shaftLength = params.shaftLength ?? 4;
   const shaftRadius = params.shaftRadius ?? 0.035;
@@ -46,18 +46,26 @@ export function createUmbrella(params = {}) {
   const handleRadius = params.handleRadius ?? 0.09;
 
   const canopyColor = params.canopyColor ?? 0xc9a86a;
+  const transmission = THREE.MathUtils.clamp(params.transmission ?? 0.35, 0, 1);
+  const roughness = THREE.MathUtils.clamp(params.roughness ?? 0.48, 0, 1);
   const shaftColor = params.shaftColor ?? 0x493426;
-  const ribColor = params.ribColor ?? 0x657352;
+  const ribColor = params.ribColor ?? 0x182219;
   const hubColor = params.hubColor ?? 0x75543a;
   const handleColor = params.handleColor ?? 0x563522;
 
   const umbrella = new THREE.Group();
   umbrella.name = "umbrella";
 
-  const canopyMaterial = new THREE.MeshStandardMaterial({
+  const canopyMaterial = new THREE.MeshPhysicalMaterial({
     color: canopyColor,
-    roughness: 0.82,
+    transmission,
+    roughness,
     metalness: 0,
+    thickness: 0.025,
+    ior: 1.35,
+    opacity: 1,
+    transparent: false,
+    depthWrite: true,
     side: THREE.DoubleSide,
   });
   const shaftMaterial = new THREE.MeshStandardMaterial({
@@ -67,8 +75,9 @@ export function createUmbrella(params = {}) {
   });
   const ribMaterial = new THREE.MeshStandardMaterial({
     color: ribColor,
-    roughness: 0.78,
+    roughness: 0.9,
     metalness: 0,
+    envMapIntensity: 0.02,
   });
   const hubMaterial = new THREE.MeshStandardMaterial({
     color: hubColor,
@@ -174,7 +183,9 @@ export function createUmbrella(params = {}) {
   );
   const upperHub = new THREE.Mesh(upperHubGeometry, hubMaterial);
   upperHub.name = "upper-hub";
-  upperHub.position.y = shaftTopY - upperHubHeight / 2;
+  const upperHubCanopyGap = Math.max(0.004, ribRadius * 0.35);
+  upperHub.position.y =
+    shaftTopY - upperHubHeight / 2 - upperHubCanopyGap;
   umbrella.add(upperHub);
 
   // 下巢在张开时靠近上巢，在收拢时沿中棒向下移动。
@@ -240,6 +251,8 @@ export function createUmbrella(params = {}) {
   // 因此不是一个平直的圆锥，同时边缘仍准确落在伞骨末端。
   const canopy = new THREE.Group();
   canopy.name = "canopy";
+  const canopyPositions = [];
+  const canopyIndices = [];
 
   for (let panelIndex = 0; panelIndex < ribCount; panelIndex += 1) {
     const startAngle = (panelIndex / ribCount) * Math.PI * 2;
@@ -263,10 +276,11 @@ export function createUmbrella(params = {}) {
       for (let panelStep = 0; panelStep <= panelSegments; panelStep += 1) {
         const panelRatio = panelStep / panelSegments;
         const angle = THREE.MathUtils.lerp(startAngle, endAngle, panelRatio);
+        const panelCurve = Math.sin(Math.PI * panelRatio);
         const sag =
           currentCanopyRise *
           Math.sin(Math.PI * radialRatio) *
-          Math.sin(Math.PI * panelRatio);
+          panelCurve ** 4;
         const y =
           canopyApexY -
           currentCanopyDrop * radialRatio +
@@ -304,18 +318,25 @@ export function createUmbrella(params = {}) {
       }
     }
 
-    const panelGeometry = new THREE.BufferGeometry();
-    panelGeometry.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(positions, 3),
-    );
-    panelGeometry.setIndex(indices);
-    panelGeometry.computeVertexNormals();
-
-    const panel = new THREE.Mesh(panelGeometry, canopyMaterial);
-    panel.name = `canopy-panel-${panelIndex + 1}`;
-    canopy.add(panel);
+    const vertexOffset = canopyPositions.length / 3;
+    canopyPositions.push(...positions);
+    indices.forEach((index) => canopyIndices.push(index + vertexOffset));
   }
+
+  // 所有分片合并为同一个网格，避免低垂度、高骨数时接缝漏出伞骨。
+  const canopyGeometry = new THREE.BufferGeometry();
+  canopyGeometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(canopyPositions, 3),
+  );
+  canopyGeometry.setIndex(canopyIndices);
+  canopyGeometry.computeVertexNormals();
+
+  const canopySurface = new THREE.Mesh(canopyGeometry, canopyMaterial);
+  canopySurface.name = "canopy-surface";
+  canopySurface.castShadow = false;
+  canopySurface.receiveShadow = true;
+  canopy.add(canopySurface);
 
   umbrella.add(canopy);
 
@@ -330,6 +351,16 @@ export function createUmbrella(params = {}) {
   handle.name = "handle";
   handle.position.y = shaftBottomY + handleLength / 2;
   umbrella.add(handle);
+
+  // 伞面负责接收骨影；其余实体零件负责投射阴影。
+  umbrella.traverse((part) => {
+    if (!part.isMesh || part === canopySurface) {
+      return;
+    }
+
+    part.castShadow = true;
+    part.receiveShadow = true;
+  });
 
   return umbrella;
 }

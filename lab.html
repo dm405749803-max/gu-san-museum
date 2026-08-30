@@ -88,6 +88,16 @@
         cursor: pointer;
       }
 
+      input[type="color"] {
+        width: 100%;
+        height: 38px;
+        padding: 3px;
+        border: 1px solid #66715e;
+        border-radius: 3px;
+        background: transparent;
+        cursor: pointer;
+      }
+
       .reset {
         width: 100%;
         margin-top: 5px;
@@ -203,6 +213,46 @@
           <input id="canopyRise" type="range" min="0" max="0.35" step="0.01" value="0.1" />
         </div>
 
+        <div class="control">
+          <div class="control-heading">
+            <label for="transmission">透光率</label>
+            <output for="transmission" id="transmissionValue">0.35</output>
+          </div>
+          <input id="transmission" type="range" min="0" max="1" step="0.01" value="0.35" />
+        </div>
+
+        <div class="control">
+          <div class="control-heading">
+            <label for="roughness">粗糙度</label>
+            <output for="roughness" id="roughnessValue">0.48</output>
+          </div>
+          <input id="roughness" type="range" min="0" max="1" step="0.01" value="0.48" />
+        </div>
+
+        <div class="control">
+          <div class="control-heading">
+            <label for="canopyColor">伞面颜色</label>
+            <output for="canopyColor" id="canopyColorValue">#C9A86A</output>
+          </div>
+          <input id="canopyColor" type="color" value="#c9a86a" />
+        </div>
+
+        <div class="control">
+          <div class="control-heading">
+            <label for="keyLightAngle">主光角度</label>
+            <output for="keyLightAngle" id="keyLightAngleValue">-40°</output>
+          </div>
+          <input id="keyLightAngle" type="range" min="-80" max="80" step="1" value="-40" />
+        </div>
+
+        <div class="control">
+          <div class="control-heading">
+            <label for="keyLightIntensity">主光强度</label>
+            <output for="keyLightIntensity" id="keyLightIntensityValue">8.0</output>
+          </div>
+          <input id="keyLightIntensity" type="range" min="0" max="10" step="0.1" value="8" />
+        </div>
+
         <button class="reset" id="reset" type="button">恢复默认值</button>
       </aside>
 
@@ -212,18 +262,23 @@
     </div>
 
     <script type="module">
-      import { createScene } from "./src/scene.js";
+      import { createScene } from "./src/scene.js?v=lighting";
       import { createUmbrella } from "./src/umbrella.js";
 
       const viewer = document.querySelector("#viewer");
       const stage = createScene(viewer);
-      const controlNames = [
+      const umbrellaControlNames = [
         "openAmount",
         "ribCount",
         "canopyRadius",
         "canopyDrop",
         "canopyRise",
+        "transmission",
+        "roughness",
+        "canopyColor",
       ];
+      const lightingControlNames = ["keyLightAngle", "keyLightIntensity"];
+      const controlNames = [...umbrellaControlNames, ...lightingControlNames];
       const controls = Object.fromEntries(
         controlNames.map((name) => [name, document.querySelector(`#${name}`)]),
       );
@@ -254,13 +309,34 @@
       };
 
       const updateOutput = (name) => {
-        const value = Number(controls[name].value);
         const output = document.querySelector(`#${name}Value`);
+        if (name === "canopyColor") {
+          output.value = controls[name].value.toUpperCase();
+          return;
+        }
+
+        const value = Number(controls[name].value);
+        if (name === "keyLightAngle") {
+          output.value = `${Math.round(value)}°`;
+          return;
+        }
+        if (name === "keyLightIntensity") {
+          output.value = value.toFixed(1);
+          return;
+        }
         output.value = name === "ribCount" ? String(value) : value.toFixed(2);
       };
 
+      const updateLighting = () => {
+        lightingControlNames.forEach(updateOutput);
+        stage.setKeyLight(
+          Number(controls.keyLightAngle.value),
+          Number(controls.keyLightIntensity.value),
+        );
+      };
+
       const rebuildUmbrella = () => {
-        controlNames.forEach(updateOutput);
+        umbrellaControlNames.forEach(updateOutput);
         disposeUmbrella();
         umbrella = createUmbrella({
           openAmount: Number(controls.openAmount.value),
@@ -268,18 +344,24 @@
           canopyRadius: Number(controls.canopyRadius.value),
           canopyDrop: Number(controls.canopyDrop.value),
           canopyRise: Number(controls.canopyRise.value),
-        });
-        umbrella.traverse((part) => {
-          if (part.isMesh) {
-            part.castShadow = true;
-            part.receiveShadow = true;
-          }
+          transmission: Number(controls.transmission.value),
+          roughness: Number(controls.roughness.value),
+          canopyColor: controls.canopyColor.value,
         });
         stage.scene.add(umbrella);
       };
 
+      umbrellaControlNames.forEach((name) => {
+        controls[name].addEventListener("input", rebuildUmbrella);
+      });
+      lightingControlNames.forEach((name) => {
+        controls[name].addEventListener("input", updateLighting);
+      });
+
       Object.values(controls).forEach((control) => {
-        control.addEventListener("input", rebuildUmbrella);
+        control.addEventListener("change", () => {
+          control.blur();
+        });
       });
 
       document.querySelector("#reset").addEventListener("click", () => {
@@ -288,9 +370,16 @@
         controls.canopyRadius.value = "2.2";
         controls.canopyDrop.value = "0.72";
         controls.canopyRise.value = "0.1";
+        controls.transmission.value = "0.35";
+        controls.roughness.value = "0.48";
+        controls.canopyColor.value = "#c9a86a";
+        controls.keyLightAngle.value = "-40";
+        controls.keyLightIntensity.value = "8";
+        updateLighting();
         rebuildUmbrella();
       });
 
+      updateLighting();
       rebuildUmbrella();
     </script>
   </body>

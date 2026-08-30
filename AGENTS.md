@@ -39,8 +39,15 @@
 | `openAmount` | `open`（打开）+ `amount`（程度），表示开合量 |
 | `canopyRise` | `canopy`（伞面）+ `rise`（隆起），表示伞面弧垂 |
 | OrbitControls | `orbit`（环绕）控制器，也就是“鼠标拖动旋转、滚轮缩放” |
-| `MeshPhysicalMaterial` | 仿真材质 |
-| `transmission` | 透光率 |
+| `MeshPhysicalMaterial` | 仿真材质，能做出纸、玻璃这类“透光但不透明”的质感 |
+| `transmission` | 透光率，范围是 0 到 1，数值越大越透 |
+| `roughness` | 粗糙度 |
+| `canopyColor` | `canopy`（伞面）+ `color`（颜色），表示伞面颜色 |
+| `thickness` | 厚度 |
+| `ior` | 折射率，表示光穿过伞面时的弯折程度 |
+| `transparent` | 透明 |
+| `castShadow` | 投射影子，伞骨要打开这个开关 |
+| `receiveShadow` | 接收影子，伞面要打开这个开关；伞骨剪影依靠它和 `castShadow` 配合形成 |
 | UV 映射 | 把平面图片贴到 3D 曲面上的对应规则 |
 | SVG | 矢量图，一种图片格式 |
 | bug | 程序里的错误 |
