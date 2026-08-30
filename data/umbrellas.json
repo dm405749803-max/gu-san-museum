@@ -1,0 +1,32 @@
+[
+  {
+    "id": "luzhou-fenshui",
+    "name": "泸州分水油纸伞",
+    "alias": "",
+    "origin": "",
+    "geometry": {
+      "ribCount": 24,
+      "ribLength": null,
+      "canopyRadius": 2.2,
+      "canopyDrop": 0.72,
+      "canopyRise": 0.1,
+      "openAmount": 1,
+      "shaftLength": null
+    },
+    "material": {
+      "canopyTexture": "./assets/patterns/crane-cloud.png",
+      "canopyColor": "#C9A86A",
+      "transmission": 0.35,
+      "roughness": 0.48,
+      "ribColor": "#4B5F36"
+    },
+    "culture": {
+      "shape": "",
+      "size": "",
+      "materials": "",
+      "patternTheme": "",
+      "patternMeaning": ""
+    },
+    "craftSteps": []
+  }
+]
