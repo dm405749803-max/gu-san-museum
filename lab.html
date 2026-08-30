@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>古伞文化馆 · 调参台</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family:
+          "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        background: #18201c;
+        color: #eee8d7;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+
+      .lab {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        height: 100vh;
+      }
+
+      .panel {
+        position: relative;
+        z-index: 2;
+        overflow-y: auto;
+        padding: 30px 26px;
+        border-right: 1px solid #3b493f;
+        background: #202923;
+      }
+
+      h1 {
+        margin: 0;
+        color: #f3dca5;
+        font-family: "STKaiti", "KaiTi", serif;
+        font-size: 25px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+      }
+
+      .intro {
+        margin: 10px 0 30px;
+        color: #aeb9ae;
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      .control {
+        margin-bottom: 25px;
+      }
+
+      .control-heading {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 10px;
+      }
+
+      label {
+        color: #e7e2d4;
+        font-size: 14px;
+      }
+
+      output {
+        min-width: 52px;
+        color: #c5d29e;
+        font-family: Consolas, monospace;
+        font-size: 13px;
+        text-align: right;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        height: 20px;
+        margin: 0;
+        accent-color: #9baa72;
+        cursor: pointer;
+      }
+
+      .reset {
+        width: 100%;
+        margin-top: 5px;
+        padding: 10px 14px;
+        border: 1px solid #66715e;
+        border-radius: 3px;
+        background: transparent;
+        color: #e7e2d4;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .reset:hover,
+      .reset:focus-visible {
+        border-color: #aeba8a;
+        color: #f3dca5;
+        outline: none;
+      }
+
+      .viewer {
+        position: relative;
+        min-width: 0;
+        background: #18201c;
+      }
+
+      .viewer canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .viewer-help {
+        position: absolute;
+        right: 20px;
+        bottom: 18px;
+        margin: 0;
+        color: #95a097;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        pointer-events: none;
+      }
+
+      @media (max-width: 720px) {
+        body {
+          overflow: auto;
+        }
+
+        .lab {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 68vh;
+          height: auto;
+          min-height: 100vh;
+        }
+
+        .panel {
+          border-right: 0;
+          border-bottom: 1px solid #3b493f;
+        }
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="lab">
+      <aside class="panel">
+        <h1>古伞调参台</h1>
+        <p class="intro">拖动控制条，观察伞的结构和开合变化。</p>
+
+        <div class="control">
+          <div class="control-heading">
+            <label for="openAmount">开合量</label>
+            <output for="openAmount" id="openAmountValue">1.00</output>
+          </div>
+          <input id="openAmount" type="range" min="0" max="1" step="0.01" value="1" />
+        </div>
+
+        <div class="control">
+          <div class="control-heading">
+            <label for="ribCount">伞骨数量</label>
+            <output for="ribCount" id="ribCountValue">24</output>
+          </div>
+          <input id="ribCount" type="range" min="8" max="48" step="1" value="24" />
+        </div>
+
+        <div class="control">
+          <div class="control-heading">
+            <label for="canopyRadius">伞面半径</label>
+            <output for="canopyRadius" id="canopyRadiusValue">2.20</output>
+          </div>
+          <input id="canopyRadius" type="range" min="1.2" max="3" step="0.01" value="2.2" />
+        </div>
+
+        <div class="control">
+          <div class="control-heading">
+            <label for="canopyDrop">伞面垂度</label>
+            <output for="canopyDrop" id="canopyDropValue">0.72</output>
+          </div>
+          <input id="canopyDrop" type="range" min="0.25" max="1.4" step="0.01" value="0.72" />
+        </div>
+
+        <div class="control">
+          <div class="control-heading">
+            <label for="canopyRise">伞面弧垂</label>
+            <output for="canopyRise" id="canopyRiseValue">0.10</output>
+          </div>
+          <input id="canopyRise" type="range" min="0" max="0.35" step="0.01" value="0.1" />
+        </div>
+
+        <button class="reset" id="reset" type="button">恢复默认值</button>
+      </aside>
+
+      <main class="viewer" id="viewer" aria-label="三维伞预览">
+        <p class="viewer-help">鼠标拖动旋转 · 滚轮缩放</p>
+      </main>
+    </div>
+
+    <script type="module">
+      import { createScene } from "./src/scene.js";
+      import { createUmbrella } from "./src/umbrella.js";
+
+      const viewer = document.querySelector("#viewer");
+      const stage = createScene(viewer);
+      const controlNames = [
+        "openAmount",
+        "ribCount",
+        "canopyRadius",
+        "canopyDrop",
+        "canopyRise",
+      ];
+      const controls = Object.fromEntries(
+        controlNames.map((name) => [name, document.querySelector(`#${name}`)]),
+      );
+
+      let umbrella = null;
+
+      const disposeUmbrella = () => {
+        if (!umbrella) {
+          return;
+        }
+
+        const geometries = new Set();
+        const materials = new Set();
+        umbrella.traverse((part) => {
+          if (part.geometry) {
+            geometries.add(part.geometry);
+          }
+          if (part.material) {
+            const partMaterials = Array.isArray(part.material)
+              ? part.material
+              : [part.material];
+            partMaterials.forEach((material) => materials.add(material));
+          }
+        });
+        geometries.forEach((geometry) => geometry.dispose());
+        materials.forEach((material) => material.dispose());
+        stage.scene.remove(umbrella);
+      };
+
+      const updateOutput = (name) => {
+        const value = Number(controls[name].value);
+        const output = document.querySelector(`#${name}Value`);
+        output.value = name === "ribCount" ? String(value) : value.toFixed(2);
+      };
+
+      const rebuildUmbrella = () => {
+        controlNames.forEach(updateOutput);
+        disposeUmbrella();
+        umbrella = createUmbrella({
+          openAmount: Number(controls.openAmount.value),
+          ribCount: Number(controls.ribCount.value),
+          canopyRadius: Number(controls.canopyRadius.value),
+          canopyDrop: Number(controls.canopyDrop.value),
+          canopyRise: Number(controls.canopyRise.value),
+        });
+        umbrella.traverse((part) => {
+          if (part.isMesh) {
+            part.castShadow = true;
+            part.receiveShadow = true;
+          }
+        });
+        stage.scene.add(umbrella);
+      };
+
+      Object.values(controls).forEach((control) => {
+        control.addEventListener("input", rebuildUmbrella);
+      });
+
+      document.querySelector("#reset").addEventListener("click", () => {
+        controls.openAmount.value = "1";
+        controls.ribCount.value = "24";
+        controls.canopyRadius.value = "2.2";
+        controls.canopyDrop.value = "0.72";
+        controls.canopyRise.value = "0.1";
+        rebuildUmbrella();
+      });
+
+      rebuildUmbrella();
+    </script>
+  </body>
+</html>
