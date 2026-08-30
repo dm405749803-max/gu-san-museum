@@ -23,18 +23,22 @@
 | CSS | 网页的样式，例如颜色、字号和间距 |
 | JavaScript（简称 JS） | 让网页动起来的编程语言 |
 | ES Module | JavaScript 的一种文件组织方式，不用深究 |
-| Three.js | 现成的 3D 引擎，靠它在网页里画出立体的伞 |
-| CDN + importmap | 直接从网上引用 Three.js 的方式，不用下载安装 |
+| Three.js | 现成的 3D 引擎，编码 Agent 调用它把伞画出来，用户不用了解原理 |
+| CDN + importmap | 直接从网上引用 Three.js，不用下载安装 |
 | Vite / Webpack / npm | 常见的开发工具，本项目都不用 |
 | React / Vue / Tailwind / R3F / Babylon | 常见的框架和 3D 库，本项目都不用 |
 | `index.html` | 正式对外的网页 |
-| `lab.html` | 调参台网页，自己使用，不上线 |
-| `umbrella.js` | 伞配方，也就是伞的结构公式 |
-| `scene.js` | 展台布置，包括灯光、相机和背景 |
+| `lab.html` | “调参台”网页：左边拖动控制条，右边实时查看伞的变形；`lab` 是实验室 |
+| `src/umbrella.js` | “伞配方”文件：一把伞由哪些部件组成、怎么开合，公式都写在这一个文件里；`src` 是源代码文件夹 |
+| `scene.js` | “展台布置”文件：决定灯光从哪里照、相机放在哪里、背景使用什么颜色；`scene` 是场景 |
 | `app.js` | 页面总控 |
 | `umbrellas.json` | 伞档案表 |
-| `createUmbrella(params)` | “创建伞”的函数；`params` 表示参数 |
-| `Group` | 把一组 3D 零件打包成一个整体 |
+| `createUmbrella(params)` | “创建伞”的函数；括号里的 `params` 是参数，也就是配方里的可填项 |
+| `Group` | 把中棒、伞骨和伞面等零件打包成的“一整把伞” |
+| `ribCount` | `rib`（伞骨）+ `count`（数量），表示骨数 |
+| `openAmount` | `open`（打开）+ `amount`（程度），表示开合量 |
+| `canopyRise` | `canopy`（伞面）+ `rise`（隆起），表示伞面弧垂 |
+| OrbitControls | `orbit`（环绕）控制器，也就是“鼠标拖动旋转、滚轮缩放” |
 | `MeshPhysicalMaterial` | 仿真材质 |
 | `transmission` | 透光率 |
 | UV 映射 | 把平面图片贴到 3D 曲面上的对应规则 |
