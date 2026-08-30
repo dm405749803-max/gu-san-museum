@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>古伞文化馆</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Microsoft YaHei", "Noto Sans SC", sans-serif;
+        background: #111814;
+        color: #ead9b2;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-width: 900px;
+        min-height: 100vh;
+        background: #111814;
+      }
+
+      .museum-layout {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      .catalog {
+        padding: 38px 24px;
+        border-right: 1px solid #344038;
+        background: #18221c;
+      }
+
+      .catalog h1 {
+        margin: 0 0 28px;
+        color: #d8bc79;
+        font-family: "STKaiti", "KaiTi", serif;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+      }
+
+      .umbrella-list {
+        display: grid;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .umbrella-button {
+        width: 100%;
+        padding: 14px 15px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #b9bfae;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .umbrella-button:hover {
+        border-color: #536151;
+        color: #f0dfb6;
+      }
+
+      .umbrella-button[aria-current="true"] {
+        border-color: #8c9c6b;
+        background: #222f26;
+        color: #f3dda6;
+      }
+
+      .umbrella-name {
+        display: block;
+        line-height: 1.55;
+      }
+
+      .umbrella-meta {
+        display: block;
+        margin-top: 5px;
+        color: #899486;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .stage {
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+        background: #18201c;
+      }
+
+      .stage canvas {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .stage-controls {
+        position: absolute;
+        right: 24px;
+        bottom: 24px;
+        z-index: 1;
+        display: grid;
+        width: 230px;
+        gap: 16px;
+        padding: 18px;
+        border: 1px solid #566254;
+        background: rgb(20 29 24 / 92%);
+      }
+
+      .stage-control {
+        display: grid;
+        gap: 8px;
+      }
+
+      .control-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        color: #ead9b2;
+        font-size: 13px;
+      }
+
+      .control-heading output {
+        color: #a8b77d;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stage-control input,
+      .stage-control select {
+        width: 100%;
+      }
+
+      .stage-control input {
+        accent-color: #93a36e;
+      }
+
+      .stage-control select {
+        min-height: 36px;
+        padding: 6px 9px;
+        border: 1px solid #687565;
+        border-radius: 0;
+        background: #18221c;
+        color: #ead9b2;
+        font: inherit;
+      }
+
+      .catalog-status {
+        margin: 14px 0 0;
+        color: #9ba398;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="museum-layout">
+      <aside class="catalog" aria-labelledby="catalog-title">
+        <h1 id="catalog-title">伞目录</h1>
+        <ul id="umbrella-list" class="umbrella-list"></ul>
+        <p id="catalog-status" class="catalog-status" hidden></p>
+      </aside>
+
+      <section id="stage" class="stage" aria-label="三维伞展台">
+        <div class="stage-controls">
+          <label class="stage-control" for="open-amount">
+            <span class="control-heading">
+              <span>开合</span>
+              <output id="open-amount-value" for="open-amount">1.00</output>
+            </span>
+            <input
+              id="open-amount"
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value="1"
+            />
+          </label>
+
+          <label class="stage-control" for="canopy-texture">
+            <span class="control-heading">
+              <span>纹样</span>
+            </span>
+            <select id="canopy-texture"></select>
+          </label>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
