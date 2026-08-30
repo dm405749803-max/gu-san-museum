@@ -6,13 +6,48 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
  * 创建调参台使用的 3D 展台。
  */
 export function createScene(container) {
+  // 正式页面可以通过 HTML 上的 data 属性调整构图；
+  // 没有填写时继续使用调参台原来的设置。
+  const readNumber = (name, fallback) => {
+    const value = Number(container.dataset[name]);
+    return Number.isFinite(value) ? value : fallback;
+  };
+  const readVector = (name, fallback) => {
+    const values = (container.dataset[name] ?? "")
+      .split(",")
+      .map(Number);
+    return values.length === 3 && values.every(Number.isFinite)
+      ? values
+      : fallback;
+  };
+
+  const transparentBackground =
+    container.dataset.sceneBackground === "transparent";
+  const cameraPosition = readVector("cameraPosition", [4.6, -2, 5.6]);
+  const cameraTarget = readVector("cameraTarget", [0, 1.35, 0]);
+  const defaultKeyLightAngle = readNumber("keyLightAngle", -40);
+  const defaultKeyLightIntensity = readNumber("keyLightIntensity", 8);
+  const ambientLightIntensity = readNumber("ambientLightIntensity", 0.9);
+  const fillLightIntensity = readNumber("fillLightIntensity", 0.3);
+  const environmentIntensity = readNumber("environmentIntensity", null);
+  const shadowMapSize = readNumber("shadowMapSize", 1024);
+  const shadowNormalBias = readNumber("shadowNormalBias", 0.03);
+
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x18201c);
+  scene.background = transparentBackground
+    ? null
+    : new THREE.Color(0x18201c);
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-  camera.position.set(4.6, -2, 5.6);
+  camera.position.set(...cameraPosition);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: transparentBackground,
+  });
+  if (transparentBackground) {
+    renderer.setClearColor(0x000000, 0);
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
@@ -31,20 +66,24 @@ export function createScene(container) {
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.target.set(0, 1.35, 0);
+  controls.target.set(...cameraTarget);
   controls.minDistance = 3.5;
   controls.maxDistance = 12;
   controls.maxPolarAngle = Math.PI * 0.92;
   controls.update();
 
-  const ambientLight = new THREE.HemisphereLight(0xfff1d0, 0x725035, 0.9);
+  const ambientLight = new THREE.HemisphereLight(
+    0xfff1d0,
+    0x725035,
+    ambientLightIntensity,
+  );
   scene.add(ambientLight);
 
   const keyLight = new THREE.DirectionalLight(0xffe0a3, 8);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.mapSize.set(shadowMapSize, shadowMapSize);
   keyLight.shadow.bias = -0.0004;
-  keyLight.shadow.normalBias = 0.03;
+  keyLight.shadow.normalBias = shadowNormalBias;
   keyLight.shadow.camera.left = -4;
   keyLight.shadow.camera.right = 4;
   keyLight.shadow.camera.top = 4;
@@ -63,11 +102,15 @@ export function createScene(container) {
       -Math.cos(angle) * distance,
     );
     keyLight.intensity = intensity;
-    scene.environmentIntensity = 0.12 + intensity * 0.085;
+    scene.environmentIntensity =
+      environmentIntensity ?? 0.12 + intensity * 0.085;
   };
-  setKeyLight();
+  setKeyLight(defaultKeyLightAngle, defaultKeyLightIntensity);
 
-  const fillLight = new THREE.DirectionalLight(0x8fa9b5, 0.3);
+  const fillLight = new THREE.DirectionalLight(
+    0x8fa9b5,
+    fillLightIntensity,
+  );
   fillLight.position.set(4, 2, -3);
   scene.add(fillLight);
 
@@ -77,6 +120,8 @@ export function createScene(container) {
       color: 0x26332c,
       roughness: 0.96,
       metalness: 0,
+      transparent: transparentBackground,
+      opacity: transparentBackground ? 0.36 : 1,
     }),
   );
   floor.name = "lab-floor";
