@@ -22,6 +22,7 @@
 | HTML | 网页的骨架 |
 | CSS | 网页的样式，例如颜色、字号和间距 |
 | JavaScript（简称 JS） | 让网页动起来的编程语言 |
+| JSON | 一种“名字: 值”的数据格式，例如：`"骨数": 24` |
 | ES Module | JavaScript 的一种文件组织方式，不用深究 |
 | Three.js | 现成的 3D 引擎，编码 Agent 调用它把伞画出来，用户不用了解原理 |
 | CDN + importmap | 直接从网上引用 Three.js，不用下载安装 |

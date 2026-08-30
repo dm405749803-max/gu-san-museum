@@ -98,7 +98,9 @@
         cursor: pointer;
       }
 
-      .reset {
+      .reset,
+      .export,
+      .copy {
         width: 100%;
         margin-top: 5px;
         padding: 10px 14px;
@@ -111,10 +113,41 @@
       }
 
       .reset:hover,
-      .reset:focus-visible {
+      .reset:focus-visible,
+      .export:hover,
+      .export:focus-visible,
+      .copy:hover,
+      .copy:focus-visible {
         border-color: #aeba8a;
         color: #f3dca5;
         outline: none;
+      }
+
+      .export {
+        margin-top: 12px;
+        border-color: #9baa72;
+      }
+
+      .parameter-export {
+        margin-top: 14px;
+      }
+
+      .parameter-export[hidden] {
+        display: none;
+      }
+
+      .parameter-json {
+        max-height: 260px;
+        margin: 0;
+        overflow: auto;
+        padding: 12px;
+        border: 1px solid #465349;
+        border-radius: 3px;
+        background: #18201c;
+        color: #d9e2c3;
+        font: 12px/1.6 Consolas, monospace;
+        white-space: pre-wrap;
+        word-break: break-word;
       }
 
       .viewer {
@@ -262,6 +295,12 @@
         </div>
 
         <button class="reset" id="reset" type="button">恢复默认值</button>
+        <button class="export" id="exportParameters" type="button">导出当前参数</button>
+
+        <section class="parameter-export" id="parameterExport" hidden>
+          <pre class="parameter-json" id="parameterJson"></pre>
+          <button class="copy" id="copyParameters" type="button">一键复制</button>
+        </section>
       </aside>
 
       <main class="viewer" id="viewer" aria-label="三维伞预览">
@@ -291,6 +330,9 @@
       const controls = Object.fromEntries(
         controlNames.map((name) => [name, document.querySelector(`#${name}`)]),
       );
+      const parameterExport = document.querySelector("#parameterExport");
+      const parameterJson = document.querySelector("#parameterJson");
+      const copyParametersButton = document.querySelector("#copyParameters");
 
       let umbrella = null;
 
@@ -369,6 +411,9 @@
       });
 
       Object.values(controls).forEach((control) => {
+        control.addEventListener("input", () => {
+          parameterExport.hidden = true;
+        });
         control.addEventListener("change", () => {
           control.blur();
         });
@@ -386,8 +431,31 @@
         controls.ribColor.value = "#4b5f36";
         controls.keyLightAngle.value = "-40";
         controls.keyLightIntensity.value = "8";
+        parameterExport.hidden = true;
         updateLighting();
         rebuildUmbrella();
+      });
+
+      document.querySelector("#exportParameters").addEventListener("click", () => {
+        const currentParameters = Object.fromEntries(
+          controlNames.map((name) => {
+            const control = controls[name];
+            const value =
+              control.type === "range"
+                ? Number(control.value)
+                : control.value.toUpperCase();
+            return [name, value];
+          }),
+        );
+
+        parameterJson.textContent = JSON.stringify(currentParameters, null, 2);
+        parameterExport.hidden = false;
+        copyParametersButton.textContent = "一键复制";
+      });
+
+      copyParametersButton.addEventListener("click", async () => {
+        await navigator.clipboard.writeText(parameterJson.textContent);
+        copyParametersButton.textContent = "已复制";
       });
 
       updateLighting();
