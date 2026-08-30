@@ -18,6 +18,39 @@
         font-family: "Microsoft YaHei", "Noto Sans SC", sans-serif;
         background: #111814;
         color: #ead9b2;
+
+        /* 伞目录与文化解说区共用的视觉规格。 */
+        --panel-font-family: "Microsoft YaHei", "Noto Sans SC", sans-serif;
+        --panel-font-size-heading: 22px;
+        --panel-font-size-title: 16px;
+        --panel-font-size-body: 15px;
+        --panel-font-size-caption: 12px;
+        --panel-line-height: 1.75;
+        --panel-heading-weight: 600;
+        --panel-title-weight: 500;
+        --panel-heading-spacing: 0.1em;
+        --panel-corner-radius: 2px;
+        --panel-border-width: 1px;
+        --panel-border-color: #3b493f;
+        --panel-selection-border: #8c9c6b;
+        --panel-background: #18221c;
+        --panel-hover-background: #1e2922;
+        --panel-selected-background: #222f26;
+        --panel-heading-color: #d8bc79;
+        --panel-text-color: #d8d1bc;
+        --panel-muted-color: #899486;
+        --panel-choice-color: #aeb6a8;
+        --panel-hover-color: #f0dfb6;
+        --panel-selected-color: #f3dda6;
+        --panel-accent-color: #91a077;
+
+        /* 两块面板只用这些间距变量区分阅读密度。 */
+        --panel-compact-padding: 38px 24px;
+        --panel-compact-gap: 8px;
+        --panel-compact-control-padding: 10px 12px;
+        --panel-reading-padding: 46px 54px 70px;
+        --panel-reading-gap: 22px;
+        --panel-reading-control-padding: 10px 18px;
       }
 
       * {
@@ -39,61 +72,87 @@
 
       .catalog {
         grid-row: 1 / span 2;
-        padding: 38px 24px;
-        border-right: 1px solid #344038;
-        background: #18221c;
+        padding: var(--panel-compact-padding);
+        border-right: var(--panel-border-width) solid var(--panel-border-color);
+      }
+
+      .catalog,
+      .culture-section {
+        background: var(--panel-background);
+        color: var(--panel-text-color);
+        font-family: var(--panel-font-family);
+        line-height: var(--panel-line-height);
       }
 
       .catalog h1 {
         margin: 0 0 28px;
-        color: #d8bc79;
-        font-family: "STKaiti", "KaiTi", serif;
-        font-size: 22px;
-        font-weight: 600;
-        letter-spacing: 0.12em;
+        color: var(--panel-heading-color);
+        font-family: inherit;
+        font-size: var(--panel-font-size-heading);
+        font-weight: var(--panel-heading-weight);
+        letter-spacing: var(--panel-heading-spacing);
+        line-height: var(--panel-line-height);
       }
 
       .umbrella-list {
         display: grid;
-        gap: 8px;
+        gap: var(--panel-compact-gap);
         margin: 0;
         padding: 0;
         list-style: none;
       }
 
-      .umbrella-button {
-        width: 100%;
-        padding: 14px 15px;
-        border: 1px solid transparent;
+      .umbrella-button,
+      .culture-tab {
+        border: var(--panel-border-width) solid transparent;
+        border-radius: var(--panel-corner-radius);
         background: transparent;
-        color: #b9bfae;
-        font: inherit;
-        text-align: left;
+        color: var(--panel-choice-color);
+        font-family: inherit;
+        font-size: var(--panel-font-size-title);
+        font-weight: var(--panel-title-weight);
+        line-height: var(--panel-line-height);
         cursor: pointer;
       }
 
-      .umbrella-button:hover {
-        border-color: #536151;
-        color: #f0dfb6;
+      .umbrella-button {
+        width: 100%;
+        padding: var(--panel-compact-control-padding);
+        text-align: left;
       }
 
-      .umbrella-button[aria-current="true"] {
-        border-color: #8c9c6b;
-        background: #222f26;
-        color: #f3dda6;
+      .umbrella-button:hover,
+      .culture-tab:hover {
+        border-color: var(--panel-border-color);
+        background: var(--panel-hover-background);
+        color: var(--panel-hover-color);
+      }
+
+      .umbrella-button[aria-current="true"],
+      .culture-tab[aria-selected="true"] {
+        border-color: var(--panel-selection-border);
+        background: var(--panel-selected-background);
+        color: var(--panel-selected-color);
+      }
+
+      .umbrella-button:focus-visible,
+      .culture-tab:focus-visible {
+        outline: 2px solid var(--panel-accent-color);
+        outline-offset: 2px;
       }
 
       .umbrella-name {
         display: block;
-        line-height: 1.55;
+        font-size: var(--panel-font-size-title);
+        line-height: var(--panel-line-height);
       }
 
       .umbrella-meta {
         display: block;
         margin-top: 5px;
-        color: #899486;
-        font-size: 12px;
-        line-height: 1.5;
+        color: var(--panel-muted-color);
+        font-size: var(--panel-font-size-caption);
+        line-height: var(--panel-line-height);
       }
 
       .stage {
@@ -191,48 +250,27 @@
 
       .catalog-status {
         margin: 14px 0 0;
-        color: #9ba398;
-        font-size: 13px;
-        line-height: 1.6;
+        color: var(--panel-muted-color);
+        font-size: var(--panel-font-size-caption);
+        line-height: var(--panel-line-height);
       }
 
       .culture-section {
         grid-column: 2;
         min-height: 460px;
-        padding: 46px 54px 70px;
-        border-top: 1px solid #344038;
-        background: #151d18;
+        padding: var(--panel-reading-padding);
+        border-top: var(--panel-border-width) solid var(--panel-border-color);
       }
 
       .culture-tabs {
         display: flex;
-        gap: 30px;
-        border-bottom: 1px solid #344038;
+        gap: var(--panel-reading-gap);
+        border-bottom: var(--panel-border-width) solid var(--panel-border-color);
       }
 
       .culture-tab {
         position: relative;
-        padding: 0 2px 13px;
-        border: 0;
-        background: transparent;
-        color: #8f998d;
-        font: inherit;
-        font-size: 16px;
-        cursor: pointer;
-      }
-
-      .culture-tab[aria-selected="true"] {
-        color: #efdca9;
-      }
-
-      .culture-tab[aria-selected="true"]::after {
-        position: absolute;
-        right: 0;
-        bottom: -1px;
-        left: 0;
-        height: 2px;
-        background: #9bab74;
-        content: "";
+        padding: var(--panel-reading-control-padding);
       }
 
       .culture-content {
@@ -242,24 +280,25 @@
       .culture-facts {
         display: grid;
         max-width: 780px;
-        gap: 22px;
+        gap: var(--panel-reading-gap);
       }
 
       .culture-fact {
         margin: 0;
-        color: #d8d1bc;
-        font-family: "STSong", "SimSun", serif;
-        font-size: 18px;
-        line-height: 1.9;
+        color: var(--panel-text-color);
+        font-family: inherit;
+        font-size: var(--panel-font-size-body);
+        line-height: var(--panel-line-height);
       }
 
       .fact-level,
       .craft-level {
         display: inline-block;
         margin-left: 10px;
-        color: #91a077;
-        font-family: "Microsoft YaHei", "Noto Sans SC", sans-serif;
-        font-size: 12px;
+        color: var(--panel-accent-color);
+        font-family: inherit;
+        font-size: var(--panel-font-size-caption);
+        line-height: var(--panel-line-height);
       }
 
       .craft-list {
@@ -279,23 +318,25 @@
         display: block;
         width: 100%;
         aspect-ratio: 1;
-        border: 1px solid #3c493f;
+        border: var(--panel-border-width) solid var(--panel-border-color);
+        border-radius: var(--panel-corner-radius);
         object-fit: cover;
       }
 
       .craft-step h2 {
         margin: 16px 0 8px;
-        color: #e5cf98;
-        font-family: "STKaiti", "KaiTi", serif;
-        font-size: 19px;
-        font-weight: 600;
+        color: var(--panel-heading-color);
+        font-family: inherit;
+        font-size: var(--panel-font-size-title);
+        font-weight: var(--panel-title-weight);
+        line-height: var(--panel-line-height);
       }
 
       .craft-step p {
         margin: 0;
-        color: #bcb9aa;
-        font-size: 14px;
-        line-height: 1.8;
+        color: var(--panel-text-color);
+        font-size: var(--panel-font-size-body);
+        line-height: var(--panel-line-height);
       }
     </style>
   </head>
