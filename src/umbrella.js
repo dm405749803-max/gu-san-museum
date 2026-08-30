@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 const textureLoader = new THREE.TextureLoader();
+const canopyTextureCache = new Map();
 
 const bambooRibTexture = textureLoader.load(
   new URL("../assets/textures/bamboo-rib.png", import.meta.url).href,
@@ -66,6 +67,10 @@ export function createUmbrella(params = {}) {
   const handleRadius = params.handleRadius ?? 0.09;
 
   const canopyColor = params.canopyColor ?? 0xc9a86a;
+  const canopyTexturePath =
+    typeof params.canopyTexture === "string" && params.canopyTexture.trim()
+      ? params.canopyTexture
+      : null;
   const transmission = THREE.MathUtils.clamp(params.transmission ?? 0.35, 0, 1);
   const roughness = THREE.MathUtils.clamp(params.roughness ?? 0.48, 0, 1);
   const shaftColor = params.shaftColor ?? 0x493426;
@@ -76,8 +81,21 @@ export function createUmbrella(params = {}) {
   const umbrella = new THREE.Group();
   umbrella.name = "umbrella";
 
+  let canopyTexture = null;
+  if (canopyTexturePath) {
+    canopyTexture = canopyTextureCache.get(canopyTexturePath) ?? null;
+    if (!canopyTexture) {
+      canopyTexture = textureLoader.load(canopyTexturePath);
+      canopyTexture.colorSpace = THREE.SRGBColorSpace;
+      canopyTexture.wrapS = THREE.ClampToEdgeWrapping;
+      canopyTexture.wrapT = THREE.ClampToEdgeWrapping;
+      canopyTextureCache.set(canopyTexturePath, canopyTexture);
+    }
+  }
+
   const canopyMaterial = new THREE.MeshPhysicalMaterial({
-    color: canopyColor,
+    color: canopyTexture ? 0xffffff : canopyColor,
+    map: canopyTexture,
     transmission,
     roughness,
     metalness: 0,
@@ -274,12 +292,18 @@ export function createUmbrella(params = {}) {
   const canopy = new THREE.Group();
   canopy.name = "canopy";
   const canopyPositions = [];
+  const canopyUvs = [];
   const canopyIndices = [];
+  const canopyOuterRadius = Math.max(
+    0.0001,
+    currentCanopyRadius + canopyClearance * Math.cos(currentRibAngle),
+  );
 
   for (let panelIndex = 0; panelIndex < ribCount; panelIndex += 1) {
     const startAngle = (panelIndex / ribCount) * Math.PI * 2;
     const endAngle = ((panelIndex + 1) / ribCount) * Math.PI * 2;
     const positions = [0, canopyApexY, 0];
+    const uvs = [0.5, 0.5];
     const indices = [];
 
     for (let radialStep = 1; radialStep <= radialSegments; radialStep += 1) {
@@ -314,6 +338,18 @@ export function createUmbrella(params = {}) {
           y,
           Math.sin(angle) * radius,
         );
+
+        // 贴图按俯视时的极坐标展开：伞顶是图片圆心，伞边是图片外圆。
+        // 相邻伞片共用同一套计算，因此跨越分片接缝时图案仍然连续。
+        const uvRadius = THREE.MathUtils.clamp(
+          radius / canopyOuterRadius,
+          0,
+          1,
+        );
+        uvs.push(
+          0.5 + Math.cos(angle) * uvRadius * 0.5,
+          0.5 + Math.sin(angle) * uvRadius * 0.5,
+        );
       }
     }
 
@@ -342,6 +378,7 @@ export function createUmbrella(params = {}) {
 
     const vertexOffset = canopyPositions.length / 3;
     canopyPositions.push(...positions);
+    canopyUvs.push(...uvs);
     indices.forEach((index) => canopyIndices.push(index + vertexOffset));
   }
 
@@ -350,6 +387,10 @@ export function createUmbrella(params = {}) {
   canopyGeometry.setAttribute(
     "position",
     new THREE.Float32BufferAttribute(canopyPositions, 3),
+  );
+  canopyGeometry.setAttribute(
+    "uv",
+    new THREE.Float32BufferAttribute(canopyUvs, 2),
   );
   canopyGeometry.setIndex(canopyIndices);
   canopyGeometry.computeVertexNormals();

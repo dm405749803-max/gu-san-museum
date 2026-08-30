@@ -98,6 +98,22 @@
         cursor: pointer;
       }
 
+      select {
+        width: 100%;
+        padding: 9px 10px;
+        border: 1px solid #66715e;
+        border-radius: 3px;
+        background: #18201c;
+        color: #e7e2d4;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      select:focus-visible {
+        border-color: #aeba8a;
+        outline: none;
+      }
+
       .reset,
       .export,
       .copy {
@@ -248,6 +264,23 @@
 
         <div class="control">
           <div class="control-heading">
+            <label for="canopyTexture">伞面纹样</label>
+          </div>
+          <select id="canopyTexture">
+            <option value="">无贴图</option>
+            <option value="./assets/patterns/peony-crimson.png" selected>peony-crimson.png</option>
+            <option value="./assets/patterns/westlake-ink.png">westlake-ink.png</option>
+            <option value="./assets/patterns/plum-ink.png">plum-ink.png</option>
+            <option value="./assets/patterns/lotus-scroll.png">lotus-scroll.png</option>
+            <option value="./assets/patterns/crane-cloud.png">crane-cloud.png</option>
+            <option value="./assets/patterns/bat-fortune.png">bat-fortune.png</option>
+            <option value="./assets/patterns/rain-bamboo.png">rain-bamboo.png</option>
+            <option value="./assets/patterns/cloud-thunder.png">cloud-thunder.png</option>
+          </select>
+        </div>
+
+        <div class="control">
+          <div class="control-heading">
             <label for="transmission">透光率</label>
             <output for="transmission" id="transmissionValue">0.35</output>
           </div>
@@ -320,6 +353,7 @@
         "canopyRadius",
         "canopyDrop",
         "canopyRise",
+        "canopyTexture",
         "transmission",
         "roughness",
         "canopyColor",
@@ -360,6 +394,10 @@
       };
 
       const updateOutput = (name) => {
+        if (name === "canopyTexture") {
+          return;
+        }
+
         const output = document.querySelector(`#${name}Value`);
         if (name === "canopyColor" || name === "ribColor") {
           output.value = controls[name].value.toUpperCase();
@@ -398,6 +436,7 @@
           transmission: Number(controls.transmission.value),
           roughness: Number(controls.roughness.value),
           canopyColor: controls.canopyColor.value,
+          canopyTexture: controls.canopyTexture.value || null,
           ribColor: controls.ribColor.value,
         });
         stage.scene.add(umbrella);
@@ -425,6 +464,7 @@
         controls.canopyRadius.value = "2.2";
         controls.canopyDrop.value = "0.72";
         controls.canopyRise.value = "0.1";
+        controls.canopyTexture.value = "./assets/patterns/peony-crimson.png";
         controls.transmission.value = "0.35";
         controls.roughness.value = "0.48";
         controls.canopyColor.value = "#c9a86a";
@@ -440,10 +480,14 @@
         const currentParameters = Object.fromEntries(
           controlNames.map((name) => {
             const control = controls[name];
-            const value =
-              control.type === "range"
-                ? Number(control.value)
-                : control.value.toUpperCase();
+            let value = control.value;
+            if (control.type === "range") {
+              value = Number(control.value);
+            } else if (control.type === "color") {
+              value = control.value.toUpperCase();
+            } else if (!control.value) {
+              value = null;
+            }
             return [name, value];
           }),
         );
