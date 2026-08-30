@@ -28,6 +28,8 @@ const patternPaths = [
   "./assets/patterns/rain-bamboo.png",
   "./assets/patterns/cloud-thunder.png",
 ];
+const UMBRELLA_ROTATION_SPEED = 0.08;
+const PATTERN_TRANSITION_DURATION = 400;
 
 const stage = createScene(stageElement);
 const keyLight = stage.scene.children.find(
@@ -37,6 +39,7 @@ let selectedUmbrella = null;
 let umbrellaModel = null;
 let previousFrameTime = performance.now();
 let activeCultureTab = "shape";
+let patternTransitionId = 0;
 
 function colorTemperatureToCss(kelvin) {
   const temperature = Math.min(7500, Math.max(2500, kelvin)) / 100;
@@ -114,9 +117,13 @@ function disposeUmbrella() {
   umbrellaModel = null;
 }
 
-function rebuildUmbrella() {
+function rebuildUmbrella({ keepPatternTransition = false } = {}) {
   if (!selectedUmbrella) {
     return;
+  }
+
+  if (!keepPatternTransition) {
+    patternTransitionId += 1;
   }
 
   const rotation = umbrellaModel?.rotation.y ?? 0;
@@ -130,6 +137,129 @@ function rebuildUmbrella() {
   });
   umbrellaModel.rotation.y = rotation;
   stage.scene.add(umbrellaModel);
+}
+
+function getCanopyMaterial(model) {
+  return model?.getObjectByName("canopy-surface")?.material ?? null;
+}
+
+function setCanopyOpacity(model, opacity) {
+  const material = getCanopyMaterial(model);
+
+  if (!material) {
+    return;
+  }
+
+  material.opacity = opacity;
+  material.transparent = true;
+  material.depthWrite = false;
+  material.needsUpdate = true;
+}
+
+function restoreCanopyMaterial(model) {
+  const material = getCanopyMaterial(model);
+
+  if (!material) {
+    return;
+  }
+
+  material.opacity = 1;
+  material.transparent = false;
+  material.depthWrite = true;
+  material.needsUpdate = true;
+}
+
+function animateCanopyOpacity(model, targetOpacity, duration, transitionId) {
+  const material = getCanopyMaterial(model);
+
+  if (!material) {
+    return Promise.resolve(false);
+  }
+
+  const startOpacity = material.opacity;
+  const startTime = performance.now();
+  setCanopyOpacity(model, startOpacity);
+
+  return new Promise((resolve) => {
+    const updateOpacity = (time) => {
+      if (transitionId !== patternTransitionId || model !== umbrellaModel) {
+        resolve(false);
+        return;
+      }
+
+      const progress = Math.min((time - startTime) / duration, 1);
+      const easedProgress = progress * progress * (3 - 2 * progress);
+      material.opacity =
+        startOpacity + (targetOpacity - startOpacity) * easedProgress;
+
+      if (progress < 1) {
+        requestAnimationFrame(updateOpacity);
+        return;
+      }
+
+      resolve(true);
+    };
+
+    requestAnimationFrame(updateOpacity);
+  });
+}
+
+function preloadPattern(path) {
+  if (!path) {
+    return Promise.resolve();
+  }
+
+  const image = new Image();
+  image.src = path;
+
+  if (typeof image.decode === "function") {
+    return image.decode().catch(() => undefined);
+  }
+
+  return new Promise((resolve) => {
+    image.addEventListener("load", resolve, { once: true });
+    image.addEventListener("error", resolve, { once: true });
+  });
+}
+
+async function transitionCanopyPattern() {
+  if (!selectedUmbrella || !umbrellaModel) {
+    rebuildUmbrella();
+    return;
+  }
+
+  const transitionId = ++patternTransitionId;
+  const selectedPattern = canopyTextureSelect.value || null;
+  const halfDuration = PATTERN_TRANSITION_DURATION / 2;
+
+  await preloadPattern(selectedPattern);
+  if (transitionId !== patternTransitionId) {
+    return;
+  }
+
+  const fadedOut = await animateCanopyOpacity(
+    umbrellaModel,
+    0,
+    halfDuration,
+    transitionId,
+  );
+  if (!fadedOut) {
+    return;
+  }
+
+  rebuildUmbrella({ keepPatternTransition: true });
+  const newModel = umbrellaModel;
+  setCanopyOpacity(newModel, 0);
+
+  const fadedIn = await animateCanopyOpacity(
+    newModel,
+    1,
+    halfDuration,
+    transitionId,
+  );
+  if (fadedIn) {
+    restoreCanopyMaterial(newModel);
+  }
 }
 
 function createCultureFact(fact) {
@@ -297,7 +427,7 @@ openAmountInput.addEventListener("input", () => {
   rebuildUmbrella();
 });
 
-canopyTextureSelect.addEventListener("change", rebuildUmbrella);
+canopyTextureSelect.addEventListener("change", transitionCanopyPattern);
 
 [lightAngleInput, lightIntensityInput, lightTemperatureInput].forEach(
   (input) => {
@@ -325,7 +455,7 @@ function animate(time) {
   previousFrameTime = time;
 
   if (umbrellaModel) {
-    umbrellaModel.rotation.y += elapsedSeconds * 0.16;
+    umbrellaModel.rotation.y += elapsedSeconds * UMBRELLA_ROTATION_SPEED;
   }
 
   requestAnimationFrame(animate);
