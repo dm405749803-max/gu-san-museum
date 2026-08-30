@@ -17,6 +17,14 @@ const lightIntensityValue = document.querySelector("#light-intensity-value");
 const lightTemperatureValue = document.querySelector(
   "#light-temperature-value",
 );
+const stageSettingsToggle = document.querySelector("#stage-settings-toggle");
+const loadingScreen = document.querySelector("#loading-screen");
+const loadingHeading = document.querySelector("#loading-heading");
+const loadingProgress = document.querySelector("#loading-progress");
+const loadingValue = document.querySelector("#loading-value");
+const reducedMotionQuery = window.matchMedia(
+  "(prefers-reduced-motion: reduce)",
+);
 
 const patternPaths = [
   "./assets/patterns/peony-crimson.png",
@@ -74,6 +82,42 @@ function updateTemporaryLighting() {
   lightAngleValue.value = `${Math.round(angle)}°`;
   lightIntensityValue.value = intensity.toFixed(1);
   lightTemperatureValue.value = `${Math.round(temperature)}K`;
+}
+
+function updateLoadingProgress(value, message) {
+  const progress = Math.min(100, Math.max(0, Math.round(value)));
+
+  loadingProgress.value = progress;
+  loadingProgress.textContent = `${progress}%`;
+  loadingValue.value = `${progress}%`;
+  loadingHeading.textContent = message;
+}
+
+function finishLoading() {
+  updateLoadingProgress(100, "展台准备就绪");
+  loadingScreen.classList.add("is-complete");
+
+  const hideLoadingScreen = () => {
+    loadingScreen.hidden = true;
+  };
+
+  if (reducedMotionQuery.matches) {
+    hideLoadingScreen();
+    return;
+  }
+
+  window.setTimeout(hideLoadingScreen, 180);
+}
+
+function toggleMobileSettings() {
+  const isOpen = stageElement.dataset.settingsOpen === "true";
+  const nextIsOpen = !isOpen;
+  const label = nextIsOpen ? "收起设置" : "展开设置";
+
+  stageElement.dataset.settingsOpen = String(nextIsOpen);
+  stageSettingsToggle.setAttribute("aria-expanded", String(nextIsOpen));
+  stageSettingsToggle.setAttribute("aria-label", label);
+  stageSettingsToggle.title = label;
 }
 
 function fillPatternOptions() {
@@ -204,7 +248,7 @@ function animateCanopyOpacity(model, targetOpacity, duration, transitionId) {
   });
 }
 
-function preloadPattern(path) {
+function preloadImage(path) {
   if (!path) {
     return Promise.resolve();
   }
@@ -232,7 +276,7 @@ async function transitionCanopyPattern() {
   const selectedPattern = canopyTextureSelect.value || null;
   const halfDuration = PATTERN_TRANSITION_DURATION / 2;
 
-  await preloadPattern(selectedPattern);
+  await preloadImage(selectedPattern);
   if (transitionId !== patternTransitionId) {
     return;
   }
@@ -400,6 +444,7 @@ function createCatalogItem(umbrella, index) {
 
 async function loadCatalog() {
   try {
+    updateLoadingProgress(25, "正在读取伞档案");
     const response = await fetch("./data/umbrellas.json");
 
     if (!response.ok) {
@@ -407,17 +452,46 @@ async function loadCatalog() {
     }
 
     const umbrellas = await response.json();
+    const firstUmbrella = umbrellas[0];
     const fragment = document.createDocumentFragment();
+
+    if (!firstUmbrella) {
+      throw new Error("伞数据为空");
+    }
+
+    updateLoadingProgress(45, "正在加载展台素材");
+    const criticalImages = [
+      firstUmbrella.material.canopyTexture,
+      "./assets/textures/bamboo-rib.png",
+      "./assets/textures/wood-handle.png",
+      "./assets/misc/hall-bg.png",
+    ].filter(Boolean);
+
+    let loadedImageCount = 0;
+    await Promise.all(
+      criticalImages.map(async (path) => {
+        await preloadImage(path);
+        loadedImageCount += 1;
+        updateLoadingProgress(
+          45 + (loadedImageCount / criticalImages.length) * 40,
+          "正在加载展台素材",
+        );
+      }),
+    );
+
+    updateLoadingProgress(90, "正在生成伞模型");
 
     umbrellas.forEach((umbrella, index) => {
       fragment.append(createCatalogItem(umbrella, index));
     });
 
     listElement.replaceChildren(fragment);
-    selectUmbrella(umbrellas[0]);
+    selectUmbrella(firstUmbrella);
+    finishLoading();
   } catch (error) {
     statusElement.textContent = error.message;
     statusElement.hidden = false;
+    updateLoadingProgress(100, "加载失败，请刷新后重试");
     console.error(error);
   }
 }
@@ -428,6 +502,7 @@ openAmountInput.addEventListener("input", () => {
 });
 
 canopyTextureSelect.addEventListener("change", transitionCanopyPattern);
+stageSettingsToggle.addEventListener("click", toggleMobileSettings);
 
 [lightAngleInput, lightIntensityInput, lightTemperatureInput].forEach(
   (input) => {
@@ -454,7 +529,7 @@ function animate(time) {
   const elapsedSeconds = Math.min((time - previousFrameTime) / 1000, 0.1);
   previousFrameTime = time;
 
-  if (umbrellaModel) {
+  if (umbrellaModel && !reducedMotionQuery.matches) {
     umbrellaModel.rotation.y += elapsedSeconds * UMBRELLA_ROTATION_SPEED;
   }
 
